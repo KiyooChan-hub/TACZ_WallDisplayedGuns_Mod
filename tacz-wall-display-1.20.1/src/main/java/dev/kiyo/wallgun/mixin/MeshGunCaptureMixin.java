@@ -27,7 +27,8 @@ public abstract class MeshGunCaptureMixin extends BedrockGunModel {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void wallgun$captureMesh(PoseStack pose, ItemStack gun, ItemDisplayContext context,
-                                     RenderType type, int light, int overlay, CallbackInfo ci) {
+                                     RenderType type, int light, int overlay, float red, float green, float blue, float alpha,
+                                     net.minecraft.client.renderer.MultiBufferSource buffers, CallbackInfo ci) {
         var capture = MeshCapture.active();
         if (capture == null || context != ItemDisplayContext.FIXED || polyMeshModel == null) return;
         ResourceLocation texture = overrideTexture != null ? overrideTexture
@@ -38,7 +39,7 @@ public abstract class MeshGunCaptureMixin extends BedrockGunModel {
         pose.pushPose();
         try {
             // Apply TACZ's saved attachment/magazine visibility and capture mixed cube parts.
-            super.render(pose, gun, context, type, light, overlay);
+            super.render(pose, gun, context, type, light, overlay, red, green, blue, alpha, capture::buffer);
             polyMeshModel.renderWithTranslucentSplit(pose, capture::buffer, texture, light, overlay, false);
         } finally {
             polyMeshModel.clearExcludeSubtree();

@@ -1,5 +1,5 @@
 plugins { id 'java'; id 'net.minecraftforge.gradle' version '[6.0.16,6.2)' }
-version = '0.6.33'
+version = '0.6.35'
 group = 'dev.kiyo'
 base { archivesName = 'tacz-wall-display-1.20.1-forge' }
 java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -7,13 +7,13 @@ def instance = providers.gradleProperty('minecraftInstance').getOrElse('E:/GAME/
 repositories { mavenCentral(); flatDir { dirs "${instance}/mods" } }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.21'
-    implementation fg.deobf('local:tacz-1.20.1:1.1.8-hotfix')
-    compileOnly fg.deobf('local:wthit-1.20.1-forge:8.21.1')
+    implementation fg.deobf('local:tacz-forge-1.20.1:1.2.0')
+    compileOnly fg.deobf('local:wthit-1.20.1-forge:8.21.2')
     compileOnly fg.deobf('local:create-1.20.1:6.0.8')
-    compileOnly fg.deobf('local:tacz-mesh-loader-forge-1.20.1:0.1.8')
-    testImplementation fg.deobf('local:tacz-mesh-loader-forge-1.20.1:0.1.8')
+    compileOnly fg.deobf('local:tacz-mesh-loader-forge-1.20.1:0.2.1-hotfix')
+    testImplementation fg.deobf('local:tacz-mesh-loader-forge-1.20.1:0.2.1-hotfix')
     if (providers.gradleProperty('compatSmoke').isPresent()) {
-        runtimeOnly fg.deobf('local:wthit-1.20.1-forge:8.21.1')
+        runtimeOnly fg.deobf('local:wthit-1.20.1-forge:8.21.2')
         runtimeOnly fg.deobf('local:create-1.20.1:6.0.8')
         runtimeOnly fg.deobf('local:badpackets-forge:0.4.3')
     }

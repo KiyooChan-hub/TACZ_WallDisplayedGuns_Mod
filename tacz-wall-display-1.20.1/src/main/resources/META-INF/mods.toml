@@ -23,7 +23,7 @@ versionRange="[1.20.1]"
 ordering="NONE"
 side="BOTH"
 # TaCZ remains required; its version is not gated. Internal rendering compatibility
-# with versions beyond the 1.1.8-hotfix build baseline still requires runtime testing.
+# is validated against official TaCZ 1.2.0; other versions require runtime testing.
 # Keep required on BOTH sides: recipes and saved original guns also need TACZ.
 [[dependencies.tacz_wall_display]]
 modId="tacz"

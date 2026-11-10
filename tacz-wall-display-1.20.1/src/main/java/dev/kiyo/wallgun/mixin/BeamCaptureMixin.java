@@ -14,7 +14,7 @@ import java.util.List;
 @Mixin(value=BeamRenderer.class,remap=false)
 public class BeamCaptureMixin {
     @Inject(method="renderLaserBeam",at=@At("HEAD"),cancellable=true)
-    private static void wallgun$omitLiveBeam(ItemStack gun,PoseStack pose,ItemDisplayContext context,List<BedrockPart> paths,CallbackInfo ci) {
+    private static void wallgun$omitLiveBeam(ItemStack gun,PoseStack pose,ItemDisplayContext context,List<BedrockPart> paths,net.minecraft.client.renderer.MultiBufferSource buffers,CallbackInfo ci) {
         if(MeshCapture.active()!=null)ci.cancel();
     }
 }

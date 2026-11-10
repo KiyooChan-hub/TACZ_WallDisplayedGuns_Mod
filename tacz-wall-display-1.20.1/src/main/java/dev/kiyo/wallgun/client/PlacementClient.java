@@ -123,7 +123,7 @@ public final class PlacementClient {
     }
     private static void playDryFire(Minecraft mc) {
         var display = TimelessAPI.getGunDisplay(mc.player.getMainHandItem()).orElse(null);
-        ResourceLocation sound = display == null ? null : display.getSounds(SoundManager.DRY_FIRE_SOUND);
+        var sound = display == null ? null : display.getSounds(SoundManager.DRY_FIRE_SOUND);
         var played = sound == null ? null : SoundPlayManager.playClientSound(mc.player, sound, 1.0F, 1.0F, 16);
         if (played == null) SoundPlayManager.playClientSound(mc.player, DEFAULT_DRY_FIRE, 1.0F, 1.0F, 16);
     }
