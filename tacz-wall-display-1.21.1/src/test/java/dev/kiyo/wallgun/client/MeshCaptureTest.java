@@ -3,6 +3,29 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshCaptureTest {
+    @Test void publicTransformTranslationDoesNotChangeNormalizedDisplayGeometry() {
+        // TaCZ 1.2.0's public transform adds a translation before the old positioning/scale.
+        // Compare captures after arbitrary frame/pack rotations and non-uniform pack scale.
+        var base=new org.joml.Matrix4f().rotateY((float)Math.PI).scale(.5F)
+                .scale(-1,-1,1).rotateXYZ(.3F,.7F,-.4F).scale(1.3F,.8F,2F);
+        var translated=new org.joml.Matrix4f().rotateY((float)Math.PI).scale(.5F)
+                .translate(.5F,2F,.5F).scale(-1,-1,1).rotateXYZ(.3F,.7F,-.4F).scale(1.3F,.8F,2F);
+        java.util.List<GunMeshes.Mesh> results=new java.util.ArrayList<>();
+        for(var matrix:java.util.List.of(base,translated)) {
+            var capture=new MeshCapture();var out=capture.buffer(null);
+            for(int i=0;i<4;i++) {
+                var point=matrix.transformPosition(new org.joml.Vector3f(i==1||i==2?2:0,i>=2?1:0,.2F));
+                out.addVertex(point.x,point.y,point.z).setNormal(0,0,1);
+            }
+            results.add(GunMeshes.normalize(capture.finish()));
+        }
+        var a=results.get(0).materials().get(null);var b=results.get(1).materials().get(null);
+        for(int i=0;i<4;i++) {
+            assertEquals(a.get(i).x(),b.get(i).x(),.000001F);
+            assertEquals(a.get(i).y(),b.get(i).y(),.000001F);
+            assertEquals(a.get(i).z(),b.get(i).z(),.000001F);
+        }
+    }
     @Test void preservesArbitraryRotationUvNormalAndEmissiveLight() {
         MeshCapture capture=new MeshCapture();var out=capture.buffer(null);
         float angle=(float)Math.toRadians(13.7),x=(float)Math.cos(angle),y=(float)Math.sin(angle);

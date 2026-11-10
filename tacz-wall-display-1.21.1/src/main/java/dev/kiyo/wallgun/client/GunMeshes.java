@@ -85,12 +85,13 @@ public final class GunMeshes {
             // A south-facing frame turns the item 180 degrees and halves its size.
             pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.scale(.5F,.5F,.5F);
-            pose.scale(-1,-1,1);
-            GunTransformInvoker.wallgun$position(ItemDisplayContext.FIXED, detached.getTransform().getScale(), model, pose);
-            GunTransformInvoker.wallgun$scale(ItemDisplayContext.FIXED, detached.getTransform().getScale(), pose);
+            // Public 1.2.0 entry includes the axis flip; do not apply it twice.
+            // Its extra translation is removed by normalize, preserving frame scale/orientation.
+            com.tacz.guns.client.renderer.item.GunItemTransforms.apply(
+                    ItemDisplayContext.FIXED, detached.getTransform().getScale(), model, pose);
             MeshCapture capture = new MeshCapture();
             MeshCapture.begin(capture);
-            try { model.render(pose, stack, ItemDisplayContext.FIXED, RenderType.entityCutout(detached.getModelTexture()), 0, OverlayTexture.NO_OVERLAY); }
+            try { model.render(pose, stack, ItemDisplayContext.FIXED, RenderType.entityCutout(detached.getModelTexture()), 0, OverlayTexture.NO_OVERLAY, capture::buffer); }
             finally { MeshCapture.end(); }
             var raw = capture.finish();
             Mesh mesh = GunOrientation.canonical(normalize(raw), raw, ((GunDisplayAccessor) original).wallgun$displayId(), model, pose);

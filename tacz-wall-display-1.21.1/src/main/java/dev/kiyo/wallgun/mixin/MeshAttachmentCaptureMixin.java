@@ -29,7 +29,8 @@ public abstract class MeshAttachmentCaptureMixin extends BedrockAttachmentModel 
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void wallgun$captureMeshAttachment(ItemStack attachment, ItemStack gun, PoseStack pose,
-            ItemDisplayContext context, RenderType type, int light, int overlay, CallbackInfo ci) {
+            ItemDisplayContext context, RenderType type, int light, int overlay, float alpha,
+            net.minecraft.client.renderer.MultiBufferSource buffers, CallbackInfo ci) {
         var capture = MeshCapture.active();
         if (capture == null || context != ItemDisplayContext.FIXED || polyMeshModel == null) return;
         var api = IAttachment.getIAttachmentOrNull(attachment);
@@ -43,7 +44,7 @@ public abstract class MeshAttachmentCaptureMixin extends BedrockAttachmentModel 
         boolean ringHidden = flags.wallgun$ocularRingHidden();
         pose.pushPose();
         try {
-            super.render(attachment, gun, pose, context, type, light, overlay);
+            super.render(attachment, gun, pose, context, type, light, overlay, alpha, capture::buffer);
             restorePartVisibilityForPolyMesh();
             // FIXED is not first person: no scope stencil hole or hidden ocular ring.
             polyMeshModel.setOcularBonesHidden(false);

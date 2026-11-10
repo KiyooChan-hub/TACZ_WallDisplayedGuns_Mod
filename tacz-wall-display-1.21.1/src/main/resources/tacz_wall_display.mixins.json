@@ -15,7 +15,6 @@
     "GunDisplayAccessor",
     "ClientAssetsAccessor",
     "RenderLightsAccessor",
-    "GunTransformInvoker",
     "AccelerationCaptureMixin",
     "AttachmentCaptureMixin",
     "BeamCaptureMixin",
