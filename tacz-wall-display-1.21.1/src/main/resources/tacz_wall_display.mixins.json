@@ -19,6 +19,7 @@
     "AttachmentCaptureMixin",
     "BeamCaptureMixin",
     "GunInputMixin",
+    "RefitDispatchMixin",
     "RefitKeyMixin",
     "FirstPersonInitializationMixin",
     "ClientPreventGunClickMixin",
