@@ -68,18 +68,20 @@ public final class WallBatches {
         frustum=event.getFrustum();lastDraws=0;lastGuns=0;DRAWN_POSES.clear();
         if(world==null)return;
         var camera=event.getCamera().getPosition();
-        for(var item:RESIDENTS.entrySet()){
-            var pos=item.getKey();var entry=item.getValue();var gun=entry.gun();
-            // Packets may replace/remove/update a block after frame preparation.
-            if(!current(pos,gun) || gun.snapshot()==null || GunMeshes.peek(gun.snapshot())!=entry.mesh())continue;
-            var bounds=new AABB(pos).inflate(entry.mesh().radius());
-            if(!visible(bounds) || !RenderDistanceRules.draw(bounds,camera,WallGunConfig.maxRenderDistance()))continue;
-            int light=LevelRenderer.getLightColor(world,pos);
-            int roll=gun.mountRoll()+gun.roll();
-            var pose=new DisplayPose(gun.getBlockState().getValue(WallGunBlock.FACING),roll,gun.flipped(),
-                GunMeshes.WALL_GAP,entry.mesh().maxDepth());
-            if(EditMeshes.render(entry.mesh(),light,pose,pos,event)){
-                lastGuns++;lastDraws+=entry.mesh().materials().size();DRAWN_POSES.put(pos,roll);
+        try(var pass=new EditMeshes.Pass(event)){
+            for(var item:RESIDENTS.entrySet()){
+                var pos=item.getKey();var entry=item.getValue();var gun=entry.gun();
+                // Packets may replace/remove/update a block after frame preparation.
+                if(!current(pos,gun) || gun.snapshot()==null || GunMeshes.peek(gun.snapshot())!=entry.mesh())continue;
+                var bounds=new AABB(pos).inflate(entry.mesh().radius());
+                if(!visible(bounds) || !RenderDistanceRules.draw(bounds,camera,WallGunConfig.maxRenderDistance()))continue;
+                int light=LevelRenderer.getLightColor(world,pos);
+                int roll=gun.mountRoll()+gun.roll();
+                var pose=new DisplayPose(gun.getBlockState().getValue(WallGunBlock.FACING),roll,gun.flipped(),
+                    GunMeshes.WALL_GAP,entry.mesh().maxDepth());
+                if(EditMeshes.render(entry.mesh(),light,pose,pos,pass)){
+                    lastGuns++;lastDraws+=entry.mesh().materials().size();DRAWN_POSES.put(pos,roll);
+                }
             }
         }
     }

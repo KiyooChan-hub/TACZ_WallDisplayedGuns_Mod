@@ -3,6 +3,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshCaptureTest {
+    @Test void onlyStandardCutoutDescriptionsYieldTextureCandidates() {
+        String type="RenderType[entity_cutout:CompositeState[[texture[Optional[test:textures/gun.png](blur=false, mipmap=false)]";
+        assertEquals("test:textures/gun.png",EditMeshes.cutoutTexture(type).toString());
+        for(String other:java.util.List.of("entity_solid","entity_translucent","entity_cutout_no_cull"))
+            assertNull(EditMeshes.cutoutTexture(type.replace("entity_cutout",other)));
+        assertNull(EditMeshes.cutoutTexture(type.replace("test:","invalid space:")));
+        assertNull(EditMeshes.cutoutTexture(type.substring(0,type.indexOf(']'))));
+    }
     @Test void publicTransformTranslationDoesNotChangeNormalizedDisplayGeometry() {
         // TaCZ 1.2.0's public transform adds a translation before the old positioning/scale.
         // Compare captures after arbitrary frame/pack rotations and non-uniform pack scale.
