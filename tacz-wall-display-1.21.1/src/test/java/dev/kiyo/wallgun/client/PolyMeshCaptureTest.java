@@ -35,11 +35,10 @@ class PolyMeshCaptureTest {
                             mesh.compileConsumer(new PoseStack().last(), capture.buffer(null), 0xF000F0, 0, 1, 1, 1, 1);
                             count += mesh.getVertexCount();
                         }
-                        var raw = capture.finish();
+                        var normalized = capture.finish((min,max)->false);
                         assertTrue(count > 0);
-                        assertEquals(count, raw.get(null).size());
+                        assertTrue(normalized.vertices()<=count);
                         assertEquals(0, count % 4);
-                        var normalized = GunMeshes.normalize(raw);
                         assertTrue(normalized.vertices() > 0);
                         assertFalse(normalized.missing());
                         for (var v : normalized.materials().get(null)) {
@@ -61,6 +60,6 @@ class PolyMeshCaptureTest {
         MeshCapture capture = new MeshCapture();
         mesh.compileConsumer(new PoseStack().last(), capture.buffer(null), 0, 0, 1, 1, 1, 1);
         assertEquals(4, mesh.getVertexCount());
-        assertEquals(4, GunMeshes.normalize(capture.finish()).vertices());
+        assertEquals(4, capture.finish((min,max)->false).vertices());
     }
 }

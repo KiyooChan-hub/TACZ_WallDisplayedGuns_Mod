@@ -18,7 +18,7 @@ public final class RenderQueue {
     public static int frameBakes,frameUploads;
     public static int pendingModels(){return PENDING.size();}
     public static int tracked(){return TRACKED.size();}
-    public static void reset(){TRACKED.clear();PENDING.clear();DEMANDED.clear();world=null;}
+    public static void reset(){ModelPreparation.clear();TRACKED.clear();PENDING.clear();DEMANDED.clear();world=null;}
     private static void ensureWorld(){
         var current=Minecraft.getInstance().level;
         if(current!=null && CACHE_POLICY.release(WallGunConfig.cacheDecorativeGuns(),current!=world))releaseCaches();
@@ -51,12 +51,14 @@ public final class RenderQueue {
         for(var gun:TRACKED.values())if(gun.snapshot()!=null)active.add(gun.snapshot());
         PENDING.retainAll(active);
         for(var snapshot:active)if(GunMeshes.needsPreparation(snapshot,true))PENDING.add(snapshot);
-        var budget=new WorkBudget(2_000_000);
-        var iterator=PENDING.iterator();
-        while(iterator.hasNext() && frameBakes<1 && budget.start()){
-            GunMeshes.prepare(iterator.next(),true);iterator.remove();frameBakes++;
+        var next=PENDING.isEmpty()?null:PENDING.iterator().next();
+        if(ModelPreparation.ready(next)){
+            GunMeshes.prepare(next,true);
+            frameBakes++;
+            PENDING.remove(next);
+            if(!PENDING.isEmpty())ModelPreparation.request(PENDING.iterator().next());
         }
         for(var gun:TRACKED.values())WallBatches.enqueue(gun,LevelRenderer.getLightColor(world,gun.getBlockPos()));
-        int before=WallBatches.uploads;WallBatches.prepare(budget);frameUploads=WallBatches.uploads-before;
+        int before=WallBatches.uploads;WallBatches.prepare(new WorkBudget(1_500_000));frameUploads=WallBatches.uploads-before;
     }
 }

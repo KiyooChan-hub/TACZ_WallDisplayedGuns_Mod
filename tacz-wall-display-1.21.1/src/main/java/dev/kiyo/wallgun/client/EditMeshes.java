@@ -44,7 +44,7 @@ public final class EditMeshes {
             var bundle=CACHE.get(key);
             for(var material:key.mesh.materials().entrySet()){
                 if(bundle.buffers.containsKey(material.getKey()))continue;
-                if(count>=2 || !budget.start())return;
+                if(count>=6 || !budget.start())return;
                 try(var storage=new ByteBufferBuilder(65536)){
                     var out=new BufferBuilder(storage,VertexFormat.Mode.QUADS,DefaultVertexFormat.NEW_ENTITY);
                     for(var v:material.getValue())out.addVertex(v.x(),v.y(),v.z()).setColor(v.color())
