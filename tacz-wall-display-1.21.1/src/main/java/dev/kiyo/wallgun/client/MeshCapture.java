@@ -15,6 +15,26 @@ public final class MeshCapture implements AutoCloseable {
     public static void end() { ACTIVE.remove(); }
     public VertexConsumer buffer(RenderType type) { return collectors.computeIfAbsent(type, ignored -> new Collector()); }
     public record Vertex(float x, float y, float z, int color, float u, float v, int light, float nx, float ny, float nz) {}
+    // Preserve the list API for CPU readers, but upload without allocating per-vertex records.
+    static final class Packed extends AbstractList<Vertex> implements RandomAccess {
+        private final float[] xyzuvn;
+        private final int[] fields;
+        Packed(int n){xyzuvn=new float[8*n];fields=new int[2*n];}
+        @Override public int size(){return fields.length/2;}
+        @Override public Vertex get(int i){
+            Objects.checkIndex(i,size());
+            int k=i*8;var a=xyzuvn;
+            return new Vertex(a[k],a[k+1],a[k+2],fields[2*i],a[k+3],a[k+4],fields[2*i+1],a[k+5],a[k+6],a[k+7]);
+        }
+        void upload(com.mojang.blaze3d.vertex.BufferBuilder out,int light){
+            var a=xyzuvn;
+            for(int j=0,k=0;j<fields.length;j+=2,k+=8){
+                out.addVertex(a[k],a[k+1],a[k+2]).setColor(fields[j]).setUv(a[k+3],a[k+4])
+                    .setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY)
+                    .setLight(fields[j+1]==0?light:fields[j+1]).setNormal(a[k+5],a[k+6],a[k+7]);
+            }
+        }
+    }
     // Pages contain complete quads. Only drop quads for which both triangles are degenerate.
     private static final class Page {
         final float[] data=new float[256*8];
@@ -73,18 +93,25 @@ public final class MeshCapture implements AutoCloseable {
         if(total==0||total>2000000)throw new IllegalStateException("Invalid vertex count: "+total);
         float cx=(minX+maxX)/2,cy=(minY+maxY)/2,gap=GunMeshes.WALL_GAP,depth=gap+maxZ-minZ;
         boolean flip=orientation.flip(low,high);
+        float radius=0,maxDepth=gap;
         var result=new LinkedHashMap<RenderType,List<Vertex>>();
         for(var e:collectors.entrySet()){
             var s=e.getValue().scratch;if(s.count==0)continue;
-            var vs=new ArrayList<Vertex>(s.count);
+            var vs=new Packed(s.count);
             for(int i=0;i<s.count;i++){
                 var p=s.pages.get(i>>8);var a=p.data;int j=i&255,k=j*8;
                 float x=.5F+a[k]-cx,y=.5F+a[k+1]-cy,z=gap+a[k+2]-minZ;
-                vs.add(new Vertex(flip?1-x:x,y,flip?gap+depth-z:z,p.fields[2*j],a[k+3],a[k+4],p.fields[2*j+1],flip?-a[k+5]:a[k+5],a[k+6],flip?-a[k+7]:a[k+7]));
+                if(flip){x=1-x;z=gap+depth-z;}
+                int h=i*8;var v=vs.xyzuvn;
+                v[h]=x;v[h+1]=y;v[h+2]=z;v[h+3]=a[k+3];v[h+4]=a[k+4];
+                v[h+5]=flip?-a[k+5]:a[k+5];v[h+6]=a[k+6];v[h+7]=flip?-a[k+7]:a[k+7];
+                vs.fields[i*2]=p.fields[2*j];vs.fields[i*2+1]=p.fields[2*j+1];
+                maxDepth=Math.max(maxDepth,z);
+                radius=Math.max(radius,(float)Math.sqrt((x-.5F)*(x-.5F)+(y-.5F)*(y-.5F)+z*z));
             }
-            result.put(e.getKey(),Collections.unmodifiableList(vs));
+            result.put(e.getKey(),vs);
         }
-        return new GunMeshes.Mesh(Collections.unmodifiableMap(result),total,false,flip);
+        return new GunMeshes.Mesh(Collections.unmodifiableMap(result),total,false,flip,maxDepth,radius);
     }
     private static final class Collector implements VertexConsumer {
         final Scratch scratch = new Scratch();

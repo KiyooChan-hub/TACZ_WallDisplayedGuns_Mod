@@ -33,7 +33,9 @@ public final class EditMeshes {
     public static long cachedVertices(){return CACHE.keySet().stream().mapToLong(k->k.mesh.vertices()).sum();}
     public static void begin(){REQUESTED.clear();draws=0;uploadedVertices=0;}
     public static void request(GunMeshes.Mesh mesh,int light){
-        var key=new Key(mesh,light);REQUESTED.add(key);CACHE.computeIfAbsent(key,k->new Bundle());
+        var key=new Key(mesh,light);
+        var bundle=CACHE.computeIfAbsent(key,k->new Bundle());
+        if(bundle.buffers.size()!=mesh.materials().size())REQUESTED.add(key);
     }
     public static boolean ready(GunMeshes.Mesh mesh,int light){
         var b=CACHE.get(new Key(mesh,light));return b!=null && b.buffers.size()==mesh.materials().size();
@@ -47,7 +49,8 @@ public final class EditMeshes {
                 if(count>=6 || !budget.start())return;
                 try(var storage=new ByteBufferBuilder(65536)){
                     var out=new BufferBuilder(storage,VertexFormat.Mode.QUADS,DefaultVertexFormat.NEW_ENTITY);
-                    for(var v:material.getValue())out.addVertex(v.x(),v.y(),v.z()).setColor(v.color())
+                    if(material.getValue() instanceof MeshCapture.Packed packed)packed.upload(out,key.light);
+                    else for(var v:material.getValue())out.addVertex(v.x(),v.y(),v.z()).setColor(v.color())
                         .setUv(v.u(),v.v()).setOverlay(OverlayTexture.NO_OVERLAY)
                         .setLight(v.light()==0?key.light:v.light()).setNormal(v.nx(),v.ny(),v.nz());
                     var data=out.build();

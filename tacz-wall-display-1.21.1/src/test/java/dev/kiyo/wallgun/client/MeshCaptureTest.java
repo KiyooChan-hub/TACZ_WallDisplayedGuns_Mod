@@ -3,6 +3,21 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MeshCaptureTest {
+    @Test void packedBoundsMatchListScanAcrossPagesAndFlips() {
+        for(boolean flip:new boolean[]{false,true})try(var capture=new MeshCapture()){
+            var out=capture.buffer(null);
+            for(int i=0;i<260;i++){
+                out.addVertex(i%4==1||i%4==2?1:0,i%4>=2?1:0,i/4*.01F).setNormal(0,0,1);
+            }
+            var mesh=capture.finish((min,max)->flip);
+            assertEquals(260,mesh.vertices());
+            var scan=new GunMeshes.Mesh(mesh.materials(),mesh.vertices(),false,mesh.canonicalFlipped());
+            assertEquals(scan.radius(),mesh.radius());
+            assertEquals(scan.maxDepth(),mesh.maxDepth());
+            var vertices=mesh.materials().get(null);
+            assertThrows(UnsupportedOperationException.class,()->vertices.remove(256));
+        }
+    }
     @Test void packedAndIncrementalCaptureAgreeAcrossPages() {
         try(var packed=new MeshCapture();var fields=new MeshCapture()){
             var a=packed.buffer(null);var b=fields.buffer(null);

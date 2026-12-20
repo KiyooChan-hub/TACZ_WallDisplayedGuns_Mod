@@ -11,7 +11,12 @@ import java.util.*;
 
 /** Live-world references are transient; immutable local-space GPU meshes belong to the connection. */
 public final class WallBatches {
-    private record Entry(WallGunEntity gun,GunMeshes.Mesh mesh,int light) {}
+    private record Entry(WallGunEntity gun,GunMeshes.Mesh mesh,int light,AABB bounds) {
+        static Entry at(Entry old,WallGunEntity gun,GunMeshes.Mesh mesh,int light){
+            if(old!=null && old.gun==gun && old.mesh==mesh && old.light==light)return old;
+            return new Entry(gun,mesh,light,new AABB(gun.getBlockPos()).inflate(mesh.radius()));
+        }
+    }
     private static final Map<BlockPos,Entry> RESIDENTS=new LinkedHashMap<>();
     private static final Map<BlockPos,Integer> DRAWN_POSES=new HashMap<>();
     private static ClientLevel world;
@@ -38,7 +43,9 @@ public final class WallBatches {
         if(!current(pos,gun))return;
         var mesh=GunMeshes.peek(gun.snapshot());
         if(mesh==null){RESIDENTS.remove(pos);RenderQueue.request(gun);return;}
-        RESIDENTS.put(pos,new Entry(gun,mesh,light));
+        var old=RESIDENTS.get(pos);
+        var current=Entry.at(old,gun,mesh,light);
+        if(current!=old)RESIDENTS.put(pos,current);
     }
     public static void prepare(WorkBudget budget){
         switchWorld(Minecraft.getInstance().level);
@@ -55,7 +62,9 @@ public final class WallBatches {
             var mesh=GunMeshes.peek(gun.snapshot());
             if(mesh==null){iterator.remove();continue;}
             int light=LevelRenderer.getLightColor(world,pos);
-            item.setValue(new Entry(gun,mesh,light));EditMeshes.request(mesh,light);
+            var updated=Entry.at(item.getValue(),gun,mesh,light);
+            if(updated!=item.getValue())item.setValue(updated);
+            EditMeshes.request(mesh,light);
         }
         EditMeshes.prepare(budget);uploads=EditMeshes.uploads;lastUploadedVertices=EditMeshes.uploadedVertices;
     }
@@ -73,7 +82,7 @@ public final class WallBatches {
                 var pos=item.getKey();var entry=item.getValue();var gun=entry.gun();
                 // Packets may replace/remove/update a block after frame preparation.
                 if(!current(pos,gun) || gun.snapshot()==null || GunMeshes.peek(gun.snapshot())!=entry.mesh())continue;
-                var bounds=new AABB(pos).inflate(entry.mesh().radius());
+                var bounds=entry.bounds();
                 if(!visible(bounds) || !RenderDistanceRules.draw(bounds,camera,WallGunConfig.maxRenderDistance()))continue;
                 int light=LevelRenderer.getLightColor(world,pos);
                 int roll=gun.mountRoll()+gun.roll();

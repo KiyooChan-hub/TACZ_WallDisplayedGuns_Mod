@@ -30,6 +30,10 @@ public final class RenderQueue {
         if(net.neoforged.fml.ModList.get().isLoaded("create"))CreateMovingGuns.clear();
         WallGuns.LOG.info("Wall gun cache released: connection retention disabled");
     }
+    private static void track(GunSnapshot key,Set<GunSnapshot> active){
+        if(active!=null)active.add(key);
+        if(GunMeshes.needsPreparation(key,true))PENDING.add(key);
+    }
     public static void request(WallGunEntity gun){
         ensureWorld();
         if(world==null || gun.getLevel()!=world || gun.isRemoved() || gun.snapshot()==null)return;
@@ -44,13 +48,17 @@ public final class RenderQueue {
         ensureWorld();frameBakes=0;frameUploads=0;
         var mc=Minecraft.getInstance();
         if(world==null || mc.player==null || mc.gameMode==null || mc.getOverlay()!=null)return;
+        var eye=mc.player.getEyePosition();
         TRACKED.values().removeIf(g->g.isRemoved() || g.getLevel()!=world
             || !world.hasChunkAt(g.getBlockPos()) || world.getBlockEntity(g.getBlockPos())!=g
-            || !RenderDistanceRules.keep(g.getBlockPos(),mc.player.getEyePosition(),WallGunConfig.maxRenderDistance()));
-        Set<GunSnapshot> active=new LinkedHashSet<>(DEMANDED);DEMANDED.clear();
-        for(var gun:TRACKED.values())if(gun.snapshot()!=null)active.add(gun.snapshot());
-        PENDING.retainAll(active);
-        for(var snapshot:active)if(GunMeshes.needsPreparation(snapshot,true))PENDING.add(snapshot);
+            || !RenderDistanceRules.keep(g.getBlockPos(),eye,WallGunConfig.maxRenderDistance()));
+        // Keep request order. Only materialize the outstanding set while work is queued.
+        Set<GunSnapshot> active=PENDING.isEmpty()?null:new HashSet<>();
+        for(var key:DEMANDED)track(key,active);
+        DEMANDED.clear();
+        for(var gun:TRACKED.values())if(gun.snapshot()!=null)track(gun.snapshot(),active);
+        if(active!=null)PENDING.retainAll(active);
+
         var next=PENDING.isEmpty()?null:PENDING.iterator().next();
         if(ModelPreparation.ready(next)){
             GunMeshes.prepare(next,true);
