@@ -18,7 +18,7 @@ public final class RenderQueue {
     public static int frameBakes,frameUploads;
     public static int pendingModels(){return PENDING.size();}
     public static int tracked(){return TRACKED.size();}
-    public static void reset(){TRACKED.clear();PENDING.clear();DEMANDED.clear();world=null;}
+    public static void reset(){ModelPreparation.clear();TRACKED.clear();PENDING.clear();DEMANDED.clear();world=null;}
     private static void ensureWorld(){
         var current=Minecraft.getInstance().level;
         if(current!=null && CACHE_POLICY.release(WallGunConfig.cacheDecorativeGuns(),current!=world))releaseCaches();
@@ -29,6 +29,10 @@ public final class RenderQueue {
         WallBatches.clear();GunMeshes.clear();
         if(net.minecraftforge.fml.ModList.get().isLoaded("create"))CreateMovingGuns.clear();
         WallGuns.LOG.info("Wall gun cache released: connection retention disabled");
+    }
+    private static void track(GunSnapshot key,Set<GunSnapshot> active){
+        if(active!=null)active.add(key);
+        if(GunMeshes.needsPreparation(key,true))PENDING.add(key);
     }
     public static void request(WallGunEntity gun){
         ensureWorld();
@@ -45,19 +49,25 @@ public final class RenderQueue {
         ensureWorld();frameBakes=0;frameUploads=0;
         var mc=Minecraft.getInstance();
         if(world==null || mc.player==null || mc.gameMode==null || mc.getOverlay()!=null)return;
+        var eye=mc.player.getEyePosition();
         TRACKED.values().removeIf(g->g.isRemoved() || g.getLevel()!=world
             || !world.hasChunkAt(g.getBlockPos()) || world.getBlockEntity(g.getBlockPos())!=g
-            || !RenderDistanceRules.keep(g.getBlockPos(),mc.player.getEyePosition(),WallGunConfig.maxRenderDistance()));
-        Set<GunSnapshot> active=new LinkedHashSet<>(DEMANDED);DEMANDED.clear();
-        for(var gun:TRACKED.values())if(gun.snapshot()!=null)active.add(gun.snapshot());
-        PENDING.retainAll(active);
-        for(var snapshot:active)if(GunMeshes.needsPreparation(snapshot,true))PENDING.add(snapshot);
-        var budget=new WorkBudget(2_000_000);
-        var iterator=PENDING.iterator();
-        while(iterator.hasNext() && frameBakes<1 && budget.start()){
-            GunMeshes.prepare(iterator.next(),true);iterator.remove();frameBakes++;
+            || !RenderDistanceRules.keep(g.getBlockPos(),eye,WallGunConfig.maxRenderDistance()));
+        // Keep request order. Only materialize the outstanding set while work is queued.
+        Set<GunSnapshot> active=PENDING.isEmpty()?null:new HashSet<>();
+        for(var key:DEMANDED)track(key,active);
+        DEMANDED.clear();
+        for(var gun:TRACKED.values())if(gun.snapshot()!=null)track(gun.snapshot(),active);
+        if(active!=null)PENDING.retainAll(active);
+
+        var next=PENDING.isEmpty()?null:PENDING.iterator().next();
+        if(ModelPreparation.ready(next)){
+            GunMeshes.prepare(next,true);
+            frameBakes++;
+            PENDING.remove(next);
+            if(!PENDING.isEmpty())ModelPreparation.request(PENDING.iterator().next());
         }
         for(var gun:TRACKED.values())WallBatches.enqueue(gun,LevelRenderer.getLightColor(world,gun.getBlockPos()));
-        int before=WallBatches.uploads;WallBatches.prepare(budget);frameUploads=WallBatches.uploads-before;
+        int before=WallBatches.uploads;WallBatches.prepare(new WorkBudget(1_500_000));frameUploads=WallBatches.uploads-before;
     }
 }

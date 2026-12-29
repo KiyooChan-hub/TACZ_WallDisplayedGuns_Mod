@@ -18,6 +18,33 @@ final class PlacementSmoke {
     private int ticks,clientPhase,clientTicks,dimensionTicks;
     private volatile Throwable failure;
     PlacementSmoke(){MinecraftForge.EVENT_BUS.addListener(this::tick);}
+    private static void verifyScopes(Path output)throws Exception {
+        var result=new StringBuilder();
+        for(var id:java.util.List.of("sight_exp3_arid_camo","sight_exp3_g33_fde")){
+            var key=new net.minecraft.resources.ResourceLocation("spearhead",id);
+            var part=com.tacz.guns.api.TimelessAPI.getClientAttachmentIndex(key).orElseThrow().getAttachmentModel().getNode("ocular");
+            if(part==null)throw new AssertionError("Fixture missing ocular: "+id);
+            boolean visible=part.visible;
+            try{
+                var stack=com.tacz.guns.api.item.builder.GunItemBuilder.create()
+                        .setId(new net.minecraft.resources.ResourceLocation("tacz:scar_l")).setAmmoCount(7).build();
+                var sight=com.tacz.guns.api.item.builder.AttachmentItemBuilder.create().setId(key).build();
+                var gun=com.tacz.guns.api.item.IGun.getIGunOrNull(stack);
+                gun.installAttachment(stack,sight);
+                if(!key.equals(gun.getAttachmentId(stack,com.tacz.guns.api.item.attachment.AttachmentType.SCOPE)))
+                    throw new AssertionError("Scope not installed "+key);
+                part.visible=true;
+                var reference=dev.kiyo.wallgun.client.GunMeshes.get(new dev.kiyo.wallgun.GunSnapshot(stack));
+                stack.getOrCreateTag().putBoolean("wallgun_second_capture",true);
+                part.visible=false;
+                var after=dev.kiyo.wallgun.client.GunMeshes.get(new dev.kiyo.wallgun.GunSnapshot(stack));
+                if(reference.missing() || after.missing() || after==reference || part.visible || !reference.materials().equals(after.materials()))
+                    throw new AssertionError(id+" hidden-state geometry or visibility changed: "+reference.vertices()+"/"+after.vertices());
+                result.append(id).append(" visible/hidden vertices ").append(reference.vertices()).append('/').append(after.vertices()).append(", visibility restored\n");
+            }finally{part.visible=visible;}
+        }
+        Files.writeString(output.resolve("scopes.txt"),result);
+    }
     private void tick(TickEvent.ClientTickEvent event){
         if(event.phase!=TickEvent.Phase.END || finished)return;
         Minecraft mc=Minecraft.getInstance();
@@ -93,6 +120,18 @@ final class PlacementSmoke {
                     try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){
                         image.writeToFile(output.resolve("mode-hud.png"));
                     }
+                    int binding=com.tacz.guns.client.input.RefitKey.REFIT_KEY.getKey().getValue();
+                    com.tacz.guns.client.input.GunInputHandler.onKeyPress(
+                            new net.minecraftforge.client.event.InputEvent.Key(binding,0,org.lwjgl.glfw.GLFW.GLFW_PRESS,0));
+                    if(!(mc.screen instanceof com.tacz.guns.client.gui.GunRefitScreen))
+                        throw new AssertionError("TaCZ refit key did not open its screen");
+                    clientPhase=5;clientTicks=0;
+                }else if(clientPhase==5 && ++clientTicks>5){
+                    try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){
+                        image.writeToFile(output.resolve("refit.png"));
+                    }
+                    mc.setScreen(null);
+                    if(Boolean.getBoolean("wallgun.scopeSmoke"))verifyScopes(output);
                     mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(new net.minecraft.world.phys.Vec3(0,-50,0),
                             net.minecraft.core.Direction.NORTH,new net.minecraft.core.BlockPos(0,-50,0));
                     PlacementClient.mouse(new net.minecraftforge.client.event.InputEvent.MouseButton.Pre(0,1,0));
@@ -117,7 +156,7 @@ final class PlacementSmoke {
                     try(var image=net.minecraft.client.Screenshot.takeScreenshot(mc.getMainRenderTarget())){
                         image.writeToFile(output.resolve("dimension-mode-off.png"));
                     }
-                    Files.writeString(output.resolve("client.txt"),"PASS: TACZ P key, placement input gate, HUD, dry-fire warning, and synchronized dimension auto-close.\n");
+                    Files.writeString(output.resolve("client.txt"),"PASS: TACZ P key, refit screen, placement input gate, HUD, dry-fire warning, and synchronized dimension auto-close.\n");
                     finished=true;mc.stop();
                 }
             }
