@@ -37,7 +37,7 @@ public final class GunPlacement {
     public static void place(ServerPlayer player,BlockHitResult requested){
         if(!enabled(player)||!canEdit(player))return;
         var gun=player.getMainHandItem();if(IGun.getIGunOrNull(gun)==null)return;
-        double reach=player.gameMode.getGameModeForPlayer()==GameType.CREATIVE?5.0:4.5;
+        double reach=player.getBlockReach();
         if(!(player.pick(reach,0,false) instanceof BlockHitResult actual)
                 || !actual.getBlockPos().equals(requested.getBlockPos()) || actual.getDirection()!=requested.getDirection())return;
         BlockPlaceContext context=new BlockPlaceContext(new UseOnContext(player,InteractionHand.MAIN_HAND,actual));
@@ -52,7 +52,7 @@ public final class GunPlacement {
     }
     public static void adjust(ServerPlayer player,BlockPos requested,int operation){
         if(!enabled(player)||!canEdit(player)||operation< -1||operation>1)return;
-        double reach=player.gameMode.getGameModeForPlayer()==GameType.CREATIVE?5.0:4.5;
+        double reach=player.getBlockReach();
         if(!(player.pick(reach,0,false) instanceof BlockHitResult hit)||!hit.getBlockPos().equals(requested))return;
         if(!player.level().getBlockState(requested).is(WallGuns.BLOCK.get())
                 ||!player.level().mayInteract(player,requested)

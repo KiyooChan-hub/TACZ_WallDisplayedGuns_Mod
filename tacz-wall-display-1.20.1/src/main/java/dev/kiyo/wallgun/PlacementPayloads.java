@@ -11,7 +11,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Server validates every placement and adjustment against the player's current ray trace. */
 public final class PlacementPayloads {
-    private static final String PROTOCOL="2";
+    // Protocol 2 clients would clear the gun when receiving a pose-only update.
+    private static final String PROTOCOL="3";
     private static final SimpleChannel CHANNEL=NetworkRegistry.newSimpleChannel(
             new ResourceLocation(WallGuns.ID,"placement"),()->PROTOCOL,PROTOCOL::equals,PROTOCOL::equals);
     public record Mode(boolean enabled) {}

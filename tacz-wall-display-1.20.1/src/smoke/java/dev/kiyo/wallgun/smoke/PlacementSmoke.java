@@ -70,6 +70,12 @@ final class PlacementSmoke {
             }
             if(started && Files.exists(output.resolve("placement.txt"))){
                 if(clientPhase==0){
+                    if(mc.screen!=null || !mc.isWindowActive()){
+                        if(++clientTicks>400)throw new AssertionError("Placement key unavailable, screen="+mc.screen+", active="+mc.isWindowActive());
+                        return;
+                    }
+                    clientTicks=0;
+                    if(Boolean.getBoolean("wallgun.scopeSmoke"))verifyScopes(output);
                             if (Boolean.getBoolean("wallgun.firstPersonSmoke")) {
                                 var cold = ConversionChecks.equipped(mc.level.registryAccess());
                                 var display = com.tacz.guns.api.TimelessAPI.getGunDisplay(cold).orElseThrow();
@@ -131,7 +137,7 @@ final class PlacementSmoke {
                         image.writeToFile(output.resolve("refit.png"));
                     }
                     mc.setScreen(null);
-                    if(Boolean.getBoolean("wallgun.scopeSmoke"))verifyScopes(output);
+
                     mc.hitResult=net.minecraft.world.phys.BlockHitResult.miss(new net.minecraft.world.phys.Vec3(0,-50,0),
                             net.minecraft.core.Direction.NORTH,new net.minecraft.core.BlockPos(0,-50,0));
                     PlacementClient.mouse(new net.minecraftforge.client.event.InputEvent.MouseButton.Pre(0,1,0));

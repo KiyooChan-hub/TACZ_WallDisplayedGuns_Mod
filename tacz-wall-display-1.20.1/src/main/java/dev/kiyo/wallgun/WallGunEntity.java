@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class WallGunEntity extends BlockEntity {
     private GunSnapshot snapshot;
     private byte[] compactGun;
+    private boolean snapshotSyncPending=true;
     private int roll;
     private int mountRoll;
     private boolean flipped;
@@ -24,7 +25,7 @@ public final class WallGunEntity extends BlockEntity {
     public boolean flipped() { return flipped; }
     public void setPose(int steps, boolean otherSide) {
         roll = Math.floorMod(steps, 16); flipped = otherSide; setChanged();
-        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
     }
     public void adjust(int operation, boolean fromBack) {
         // Pose = R(roll) * F. A flip around the mounting plate's fixed vertical axis is F * R = R(-roll) * F.
@@ -34,7 +35,7 @@ public final class WallGunEntity extends BlockEntity {
     public WallGunEntity(BlockPos pos, BlockState state) { super(WallGuns.ENTITY.get(), pos, state); }
     public GunSnapshot snapshot() { return snapshot; }
     public void setSnapshot(GunSnapshot value) {
-        snapshot = value; compactGun=null; setChanged();
+        snapshot = value; compactGun=null; snapshotSyncPending=true; setChanged();
         if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
     }
     @Override protected void saveAdditional(CompoundTag tag) {
@@ -45,6 +46,8 @@ public final class WallGunEntity extends BlockEntity {
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         roll=Math.floorMod(tag.getInt("DisplayRoll"),16);mountRoll=Math.floorMod(tag.getInt("DisplayMountRoll"),16)/4*4;flipped=tag.getBoolean("DisplayFlipped");
+        if (tag.getBoolean("PoseOnly")) return;
+        snapshotSyncPending=true;
         compactGun=tag.contains("CompactGun") ? tag.getByteArray("CompactGun") : null;
         CompoundTag original=tag.getCompound("OriginalGun");
         if (original.isEmpty() && compactGun!=null) try { original=NbtIo.readCompressed(new ByteArrayInputStream(compactGun)); }
@@ -52,9 +55,13 @@ public final class WallGunEntity extends BlockEntity {
         snapshot=GunSnapshot.read(original);
     }
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(){return new net.minecraft.world.phys.AABB(worldPosition).inflate(1);}
-    @Override public CompoundTag getUpdateTag(){
+    private CompoundTag poseTag(){
         CompoundTag tag=new CompoundTag();
         tag.putInt("DisplayRoll",roll);tag.putInt("DisplayMountRoll",mountRoll);tag.putBoolean("DisplayFlipped",flipped);
+        return tag;
+    }
+    @Override public CompoundTag getUpdateTag(){
+        CompoundTag tag=poseTag();
         if(snapshot!=null){
             if(compactGun==null) try(var bytes=new ByteArrayOutputStream()){
                 NbtIo.writeCompressed(snapshot.save(),bytes);compactGun=bytes.toByteArray();
@@ -63,5 +70,16 @@ public final class WallGunEntity extends BlockEntity {
         }
         return tag;
     }
-    @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){
+        // Chunk tracking always uses the full update tag, independent of these incremental updates.
+        if(snapshotSyncPending){
+            snapshotSyncPending=false;
+            return ClientboundBlockEntityDataPacket.create(this);
+        }
+        return ClientboundBlockEntityDataPacket.create(this, entity -> {
+            CompoundTag tag=poseTag();
+            tag.putBoolean("PoseOnly",true);
+            return tag;
+        });
+    }
 }
