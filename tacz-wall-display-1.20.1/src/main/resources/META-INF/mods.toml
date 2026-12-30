@@ -7,7 +7,7 @@ version="${modVersion}"
 displayName="TACZ Wall Display"
 authors="Kiyo"
 description='''Display equipped TACZ guns as blocks using the P-key placement mode. Right-click to place, Alt+right-click to flip, Alt+scroll to rotate, and break to recover the original gun.
-Requires Minecraft 1.20.1, Forge, and TaCZ. Recommended Forge: 47.4.21; no TaCZ or platform version requirement is imposed by this addon. Install this mod and TaCZ on both client and server.'''
+Requires Minecraft 1.20.1, Forge, and TaCZ 1.2.0-hotfix2 or later on both sides. Clients also require Accelerated Rendering 1.0.18-1.20.1-alpha or later.'''
 # Require the correct platform, but do not gate its version.
 # [0,) also works on old Forge; an empty range is not accepted there.
 [[dependencies.tacz_wall_display]]
@@ -22,12 +22,17 @@ mandatory=true
 versionRange="[1.20.1]"
 ordering="NONE"
 side="BOTH"
-# TaCZ remains required; its version is not gated. Internal rendering compatibility
-# is validated against official TaCZ 1.2.0; other versions require runtime testing.
 # Keep required on BOTH sides: recipes and saved original guns also need TACZ.
 [[dependencies.tacz_wall_display]]
 modId="tacz"
 mandatory=true
-versionRange="[0,)"
+versionRange="[1.2.0-hotfix2,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.tacz_wall_display]]
+modId="acceleratedrendering"
+mandatory=true
+versionRange="[1.0.18-1.20.1-alpha,)"
+ordering="AFTER"
+side="CLIENT"

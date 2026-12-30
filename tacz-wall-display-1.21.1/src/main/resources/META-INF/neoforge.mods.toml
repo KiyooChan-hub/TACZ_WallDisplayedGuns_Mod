@@ -7,7 +7,7 @@ version="1.0.0"
 displayName="TACZ Wall Display"
 authors="Kiyo"
 description='''Press P to toggle free placement mode and place equipped TACZ guns directly as decorative blocks on six faces. Recover the original gun in survival. Legacy decorative items restore on load.
-Requires Minecraft 1.21.1, NeoForge, and TaCZ. Recommended NeoForge: 21.1.248; no TaCZ or platform version requirement is imposed by this addon. Install this mod and TaCZ on both client and server.'''
+Requires Minecraft 1.21.1, NeoForge, and TaCZ 1.2.0-hotfix2 or later on both sides. Clients also require Accelerated Rendering 1.0.18-1.21.1-alpha or later.'''
 [[mixins]]
 config="tacz_wall_display.mixins.json"
 # Require the correct platform, but do not gate its version.
@@ -24,13 +24,18 @@ type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
 side="BOTH"
-# TaCZ remains required; its version is not gated. Internal rendering compatibility
-# is validated against official TaCZ 1.2.0; other versions require runtime testing.
 # Keep required on BOTH sides: recipes and saved original guns also need TACZ.
 [[dependencies.tacz_wall_display]]
 modId="tacz"
 type="required"
 reason="Requires TaCZ; static model capture uses its internal rendering API."
-versionRange="[0,)"
+versionRange="[1.2.0-hotfix2,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.tacz_wall_display]]
+modId="acceleratedrendering"
+type="required"
+versionRange="[1.0.18-1.21.1-alpha,)"
+ordering="AFTER"
+side="CLIENT"

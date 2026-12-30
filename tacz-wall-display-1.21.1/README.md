@@ -1,4 +1,6 @@
-# TACZ Wall Display 0.6.38
+# TACZ Wall Display — NeoForge 1.21.1
+
+客户端和专用服务器均须安装装饰枪和对应版本的官方 TaCZ（至少 1.2.0-hotfix2）。客户端还须安装 Accelerated Rendering（至少 1.0.18-1.21.1-alpha），专用服务器无需安装。可独立使用，无需沉默先锋。
 
 ## 0.6.38　减少密集枪墙的重复处理（仅 1.21.1）
 
@@ -90,7 +92,7 @@
 
 本轮未启动客户端。待实机验收：当前存档四支旧枪原位恢复，配件/透明/发光/光影，六面旋转翻面，Create 移动与拆卸，重载及跨维度，以及未装 Mesh Loader 时的运行时可选加载。发布不应表述为这些实机项目均已通过。
 
-Minecraft 1.21.1 / NeoForge 21.1.248（推荐）/ [UNOFFICIAL] TaCZ NeoForge Port（必装，不锁版本）/ Java 21。
+当时的环境为 Minecraft 1.21.1 / NeoForge 21.1.248（推荐）/ [UNOFFICIAL] TaCZ NeoForge Port（必装，不锁版本）/ Java 21。
 
 ## 0.6.27：入世持枪初始化修复（两版同步）
 
@@ -186,13 +188,11 @@ N4 专项测试：`gradlew --offline test build -Psmoke smokeJar`，独立测试
 
 ## 前置与发布说明
 
-唯一需要另行安装的模组前置是对应版本的 TACZ；本模组和 TACZ 都需要装在客户端及服务端。Forge／NeoForge 的版本号只作推荐，本附属模组不再按平台版本号阻止加载。
-
-硬性限制：Minecraft `[1.21.1]`、必须安装 TaCZ，且必须使用 NeoForge；本模组不限制 TaCZ 版本号。NeoForge **21.1.248 仅为推荐版本**，不是最低版本。使用 Java 21。TaCZ 必须来自 **[UNOFFICIAL] TaCZ NeoForge Port**，不是官方 Forge 版。
+使用 Minecraft 1.21.1、NeoForge 和 Java 21。推荐 NeoForge 21.1.248。安装条件见页首。
 
 平台依赖与 `loaderVersion` 使用 `[0,)`，取消本模组施加的平台版本门槛；TACZ 或整合包内其他模组的要求仍由它们自己决定。低版本验证边界见下方依赖评估，不宣称所有历史版本都兼容。
 
-静态捕获 Mixin 调用了 TaCZ 内部渲染接口；r6 是编译基线，其他版本仍须实测。TaCZ 自带 SimpleBedrockModel 等库，无需单独安装 GeckoLib。Cloth Config、Sodium／Embeddium、Iris、RuOK、Packet Fixer 均不是本附属模组的硬性前置；枪包自身的依赖由枪包决定。
+静态捕获使用 TaCZ 内部渲染接口，其他版本仍须实测。TaCZ 自带 SimpleBedrockModel 等库，无需单独安装 GeckoLib。Cloth Config、Sodium／Embeddium、Iris、RuOK、Packet Fixer 均不是本附属模组的硬性前置；枪包自身的依赖由枪包决定。
 
 可直接复制的英文页面见 [CurseForge 说明](CURSEFORGE.md)，依赖审查依据及分文件发布关系见 [依赖评估](DEPENDENCIES.md)。
 

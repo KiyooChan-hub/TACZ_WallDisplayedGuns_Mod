@@ -4,16 +4,16 @@ Build a large armory with decorative TACZ guns, including their equipped attachm
 
 ## Requirements
 
-**Install TACZ Wall Display and the matching TACZ project on both the client and the server.** For single-player, install both in your game instance.
+**Install TACZ Wall Display and the matching TaCZ build on the client and server.** Each client, including single-player, also needs Accelerated Rendering. Dedicated servers can omit Accelerated Rendering. Spearhead is optional.
 
-| Minecraft | Mod loader / recommended version | Required TACZ dependency | Java |
-| --- | --- | --- | --- |
-| 1.21.1 | NeoForge; recommended: **21.1.248** | [TaCZ: Timeless and Classics Zero Guns](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) (required; version not gated by this addon) | 21 |
-| 1.20.1 | Forge; recommended: **47.4.21** | [TaCZ: Timeless and Classics Zero Guns](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) (required; version not gated by this addon) | 17 or a compatible newer runtime |
+| Minecraft | Mod loader / recommended version | Required TACZ dependency | Minimum Accelerated Rendering (client) | Java |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge; recommended: **21.1.248** | [TaCZ: Timeless and Classics Zero Guns](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) 1.2.0-hotfix2 or later | 1.0.18-1.21.1-alpha | 21 |
+| 1.20.1 | Forge; recommended: **47.4.21** | [TaCZ: Timeless and Classics Zero Guns](https://www.curseforge.com/minecraft/mc-mods/timeless-and-classics-zero) 1.2.0-hotfix2 or later | 1.0.18-1.20.1-alpha | 17 or a compatible newer runtime |
 
-These requirements apply to the matching Minecraft builds. **The Forge and NeoForge versions above are recommendations, not minimum requirements. This addon does not impose a platform version gate.** You do not need to update your loader just to match the recommended number if your current setup is compatible. TACZ and other installed mods retain their own requirements. Both builds require their matching TACZ project, but neither build gates its TaCZ version. The 1.20.1 build uses 1.1.8-hotfix as its compilation baseline and has not been runtime-tested with other versions. The 1.21.1 build uses official TaCZ 1.2.0 as its compilation and offline verification baseline; in-game validation of this update is pending. Static model capture integrates with TaCZ's internal renderer, so removing the loader gate does not guarantee compatibility with every version.
+Use the listed dependency versions or newer builds for the same Minecraft version. The loader versions are recommendations. Check the requirements of TaCZ and Accelerated Rendering when choosing a loader.
 
-Older-loader verification: Forge **47.3.5** and NeoForge **21.1.1** passed an isolated in-game test covering equipped model display, configuration, six-face rotation/flipping, Creative flight Shift input, synchronization, and sounds. This does not guarantee every historical loader version or mod combination.
+Older loader tests predate these dependency requirements.
 
 Choose the download that matches your Minecraft version and mod loader. The 1.20.1 build uses Forge; the 1.21.1 build uses official TACZ for NeoForge. Install only the matching TACZ project.
 
